@@ -377,6 +377,38 @@
 
   .btn-del:hover { color: var(--red); }
 
+  .btn-edit {
+    background: none; border: none; color: var(--muted);
+    cursor: pointer; font-size: 0.85rem; transition: color 0.2s;
+    padding: 3px 7px;
+  }
+  .btn-edit:hover { color: var(--accent); }
+
+  /* EDIT MODAL */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.72);
+    z-index: 500; display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 32px; width: 100%; max-width: 520px;
+    animation: fadeIn 0.22s ease;
+  }
+  .modal h2 {
+    font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.3rem;
+    margin-bottom: 24px; letter-spacing: -0.02em;
+  }
+  .modal h2 em { font-style: normal; color: var(--accent); }
+  .modal-actions { display: flex; gap: 10px; margin-top: 24px; flex-wrap: wrap; }
+  .btn-cancel-modal {
+    padding: 12px 22px; background: transparent; color: var(--muted);
+    border: 1.5px solid var(--border); border-radius: 10px;
+    font-family: 'DM Sans', sans-serif; font-size: 0.88rem; cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-cancel-modal:hover { color: var(--text); border-color: var(--text); }
+
   /* ─── IMPORT PAGE ─── */
   .import-hero {
     border: 2px dashed var(--border);
@@ -599,7 +631,52 @@
   <div class="form-grid" style="margin-bottom:18px">
     <div class="field">
       <label>Marca *</label>
-      <input type="text" id="fMarca" placeholder="ex: Volkswagen">
+      <select id="fMarcaSelect" onchange="onMarcaSelectChange()">
+        <option value="">— Selecione a montadora —</option>
+        <option>Agrale</option>
+        <option>Alfa Romeo</option>
+        <option>BMW</option>
+        <option>BYD</option>
+        <option>Caoa Chery</option>
+        <option>Chevrolet</option>
+        <option>Chrysler</option>
+        <option>Citroën</option>
+        <option>Dodge</option>
+        <option>Ferrari</option>
+        <option>Fiat</option>
+        <option>Ford</option>
+        <option>GWM</option>
+        <option>Honda</option>
+        <option>Hyundai</option>
+        <option>Jaguar</option>
+        <option>Jeep</option>
+        <option>Kia</option>
+        <option>Lamborghini</option>
+        <option>Land Rover</option>
+        <option>Lexus</option>
+        <option>Maserati</option>
+        <option>Mazda</option>
+        <option>Mercedes-Benz</option>
+        <option>Mini</option>
+        <option>Mitsubishi</option>
+        <option>Nissan</option>
+        <option>Peugeot</option>
+        <option>Porsche</option>
+        <option>Ram</option>
+        <option>Renault</option>
+        <option>Rolls-Royce</option>
+        <option>Subaru</option>
+        <option>Suzuki</option>
+        <option>Toyota</option>
+        <option>Volkswagen</option>
+        <option>Volvo</option>
+        <option value="__outra__">✏️ Outra montadora...</option>
+      </select>
+      <div id="fMarcaCustomWrap" style="display:none;margin-top:8px;position:relative">
+        <input type="text" id="fMarcaCustom" placeholder="Digite o nome da montadora" style="padding-right:36px">
+        <button onclick="voltarSelectMarca()" title="Voltar à lista" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--muted);cursor:pointer;font-size:1rem;padding:4px">✕</button>
+      </div>
+      <input type="hidden" id="fMarca">
     </div>
     <div class="field">
       <label>Modelo *</label>
@@ -772,6 +849,39 @@
   </div>
 </div>
 
+<!-- ═══ EDIT COR MODAL ═══ -->
+<div id="editModal" class="modal-backdrop" style="display:none" onclick="if(event.target===this)closeEditModal()">
+  <div class="modal">
+    <h2>Editar <em>cor</em></h2>
+    <div class="form-grid">
+      <div class="field" style="grid-column:1/-1">
+        <label>Nome da Cor *</label>
+        <input type="text" id="eCorNome" placeholder="ex: Branco Polar">
+      </div>
+      <div class="field">
+        <label>Ano</label>
+        <input type="number" id="eAno" placeholder="ex: 2023" min="1950" max="2035">
+      </div>
+      <div class="field">
+        <label>Código da Cor</label>
+        <input type="text" id="eCodigo" placeholder="ex: L041">
+      </div>
+      <div class="field">
+        <label>Cor (visual)</label>
+        <input type="color" id="eCorHex" value="#c0c0c0" style="height:44px;padding:4px 8px;cursor:pointer;">
+      </div>
+      <div class="field" style="grid-column:1/-1">
+        <label>Observações</label>
+        <textarea id="eObs" placeholder="Informações adicionais..."></textarea>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-submit" onclick="saveEditCor()">✓ Salvar alterações</button>
+      <button class="btn-cancel-modal" onclick="closeEditModal()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -925,6 +1035,38 @@ function renderResults(results, searched) {
 }
 
 // ════════════════════════════════════════════════
+//  MARCA COMBO
+// ════════════════════════════════════════════════
+function onMarcaSelectChange() {
+  var sel = document.getElementById('fMarcaSelect');
+  var wrap = document.getElementById('fMarcaCustomWrap');
+  var hidden = document.getElementById('fMarca');
+  if (sel.value === '__outra__') {
+    wrap.style.display = 'block';
+    document.getElementById('fMarcaCustom').focus();
+    hidden.value = '';
+  } else {
+    wrap.style.display = 'none';
+    hidden.value = sel.value;
+  }
+}
+
+function voltarSelectMarca() {
+  document.getElementById('fMarcaSelect').value = '';
+  document.getElementById('fMarcaCustomWrap').style.display = 'none';
+  document.getElementById('fMarcaCustom').value = '';
+  document.getElementById('fMarca').value = '';
+}
+
+function getMarcaValue() {
+  var sel = document.getElementById('fMarcaSelect');
+  if (sel.value === '__outra__') {
+    return document.getElementById('fMarcaCustom').value.trim();
+  }
+  return sel.value;
+}
+
+// ════════════════════════════════════════════════
 //  CADASTRO
 // ════════════════════════════════════════════════
 function updateRadioStyles() {
@@ -937,7 +1079,7 @@ function updateRadioStyles() {
 }
 
 function cadastrar() {
-  var marca   = document.getElementById('fMarca').value.trim();
+  var marca   = getMarcaValue();
   var modelo  = document.getElementById('fModelo').value.trim();
   var varChecked = document.querySelector('input[name="variacao"]:checked');
   var variacao = varChecked ? varChecked.value === 'sim' : false;
@@ -957,6 +1099,7 @@ function cadastrar() {
 
   ['fCorNome','fAno','fCodigo','fObs'].forEach(function(id){ document.getElementById(id).value=''; });
   document.getElementById('fCorHex').value = '#c0c0c0';
+  voltarSelectMarca();
   showToast('✓ Cor cadastrada com sucesso!');
   populateFilters();
 }
@@ -1147,7 +1290,7 @@ function renderDB() {
       +'<td><span class="td-swatch" style="background:'+(cor.hex||'#888')+'"></span>'+cor.nome+'</td>'
       +'<td style="font-family:monospace;font-size:0.78rem;color:var(--accent2)">'+(cor.codigo||'–')+'</td>'
       +'<td style="color:var(--muted);font-size:0.8rem">'+(cor.obs||'–')+'</td>'
-      +'<td><button class="btn-del" onclick="delCor('+cor.id+')">✕</button></td>'
+      +'<td style="white-space:nowrap"><button class="btn-edit" onclick="editCor('+cor.id+')" title="Editar">✎</button><button class="btn-del" onclick="delCor('+cor.id+')" title="Excluir">✕</button></td>'
       +'</tr>';
   }).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:20px">Nenhum registro</td></tr>';
 }
@@ -1162,6 +1305,46 @@ function delCarro(id) {
 function delCor(id) {
   cores = cores.filter(function(c){return c.id!==id;});
   save(); renderDB();
+}
+
+// ════════════════════════════════════════════════
+//  EDIT COR
+// ════════════════════════════════════════════════
+var editingCorId = null;
+
+function editCor(id) {
+  var cor = cores.find(function(c){ return c.id === id; });
+  if (!cor) return;
+  editingCorId = id;
+  document.getElementById('eCorNome').value = cor.nome || '';
+  document.getElementById('eAno').value     = cor.ano  || '';
+  document.getElementById('eCodigo').value  = cor.codigo || '';
+  document.getElementById('eCorHex').value  = cor.hex  || '#c0c0c0';
+  document.getElementById('eObs').value     = cor.obs  || '';
+  document.getElementById('editModal').style.display = 'flex';
+}
+
+function closeEditModal() {
+  document.getElementById('editModal').style.display = 'none';
+  editingCorId = null;
+}
+
+function saveEditCor() {
+  if (!editingCorId) return;
+  var cor = cores.find(function(c){ return c.id === editingCorId; });
+  if (!cor) return;
+  var nome = document.getElementById('eCorNome').value.trim();
+  if (!nome) { showToast('⚠️ Informe o nome da cor!'); return; }
+  cor.nome   = nome;
+  cor.ano    = document.getElementById('eAno').value ? parseInt(document.getElementById('eAno').value) : null;
+  cor.codigo = document.getElementById('eCodigo').value.trim();
+  cor.hex    = document.getElementById('eCorHex').value;
+  cor.obs    = document.getElementById('eObs').value.trim();
+  save();
+  renderDB();
+  populateFilters();
+  closeEditModal();
+  showToast('✓ Cor atualizada com sucesso!');
 }
 
 // ════════════════════════════════════════════════
