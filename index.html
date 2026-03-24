@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Global Cores – Catálogo de Cores Automotivas</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<!-- SheetJS for .xlsx reading -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --bg: #0d0d0f;
+    --surface: #141416;
+    --surface2: #1c1c1f;
+    --border: #2a2a2e;
+    --accent: #e8ff47;
+    --accent2: #ff6b35;
+    --text: #f0f0ee;
+    --muted: #6b6b72;
+    --card-bg: #17171a;
+    --green: #3ecf8e;
+    --red: #ff4d4d;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* NAV */
+  nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 40px;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    background: rgba(13,13,15,0.95);
+    backdrop-filter: blur(12px);
+    z-index: 100;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.35rem;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+  .logo .g { color: var(--accent); }
+  .logo .dot { color: var(--accent2); }
+
+  .nav-tabs {
+    display: flex;
+    gap: 3px;
+    background: var(--surface2);
+    border-radius: 10px;
+    padding: 4px;
+    flex-wrap: wrap;
+  }
+
+  .tab-btn {
+    padding: 8px 16px;
+    border-radius: 7px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+
+  .tab-btn.active {
+    background: var(--accent);
+    color: #000;
+    font-weight: 700;
+  }
+
+  .tab-btn:hover:not(.active) { color: var(--text); }
+
+  /* PAGES */
+  .page { display: none; padding: 44px 40px; max-width: 1100px; margin: 0 auto; }
+  .page.active { display: block; animation: fadeIn 0.3s ease; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .page-header { margin-bottom: 36px; }
+
+  .page-header h1 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 2.6rem;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    margin-bottom: 8px;
+  }
+
+  .page-header h1 em { font-style: normal; color: var(--accent); }
+  .page-header p { color: var(--muted); font-size: 0.95rem; }
+
+  /* SEARCH */
+  .search-bar { display: flex; gap: 12px; margin-bottom: 20px; }
+
+  .search-wrap { flex: 1; position: relative; }
+
+  .search-icon {
+    position: absolute; left: 16px; top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted); font-size: 1rem; pointer-events: none;
+  }
+
+  #searchInput {
+    width: 100%;
+    padding: 15px 15px 15px 46px;
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  #searchInput:focus { border-color: var(--accent); }
+  #searchInput::placeholder { color: var(--muted); }
+
+  .btn-primary {
+    padding: 15px 26px;
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 12px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.88rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+
+  .btn-primary:hover { background: #d4eb30; transform: translateY(-1px); }
+
+  .filters {
+    display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 32px;
+  }
+
+  .filter-select {
+    padding: 8px 13px;
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.83rem;
+    cursor: pointer; outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .filter-select:focus { border-color: var(--accent); }
+  .filter-select option { background: #1c1c1f; }
+
+  .filter-label {
+    font-size: 0.8rem; color: var(--muted);
+    padding: 8px 0; display: flex; align-items: center; gap: 6px;
+  }
+
+  #resultsArea { min-height: 200px; }
+
+  .results-count {
+    font-size: 0.84rem; color: var(--muted); margin-bottom: 20px;
+  }
+
+  .results-count strong { color: var(--accent); }
+
+  .car-group { margin-bottom: 30px; animation: fadeIn 0.3s ease; }
+
+  .car-group-header {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 12px;
+  }
+
+  .car-group-title {
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.1rem;
+  }
+
+  .car-brand-badge {
+    font-size: 0.7rem; color: var(--muted);
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 4px; padding: 2px 7px;
+    text-transform: uppercase; letter-spacing: 0.05em;
+  }
+
+  .colors-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 11px;
+  }
+
+  .color-card {
+    background: var(--card-bg); border: 1px solid var(--border);
+    border-radius: 12px; overflow: hidden;
+    transition: all 0.2s;
+  }
+
+  .color-card:hover {
+    border-color: var(--accent); transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  }
+
+  .color-swatch { height: 52px; width: 100%; }
+
+  .color-card-body { padding: 12px 15px; }
+
+  .color-name { font-weight: 600; font-size: 0.88rem; margin-bottom: 4px; }
+
+  .color-meta { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+
+  .color-year {
+    font-size: 0.76rem; color: var(--muted);
+    background: var(--surface2); border-radius: 4px; padding: 2px 7px;
+  }
+
+  .color-code { font-size: 0.74rem; color: var(--accent2); font-family: monospace; }
+
+  .color-obs { font-size: 0.75rem; color: var(--muted); margin-top: 5px; font-style: italic; }
+
+  .empty-state {
+    text-align: center; padding: 60px 20px; color: var(--muted);
+  }
+
+  .empty-state .icon { font-size: 3rem; margin-bottom: 14px; }
+  .empty-state h3 {
+    font-family: 'Syne', sans-serif; font-size: 1.15rem;
+    color: var(--text); margin-bottom: 6px;
+  }
+
+  /* FORMS */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+
+  .field { display: flex; flex-direction: column; gap: 6px; }
+
+  .field label {
+    font-size: 0.8rem; font-weight: 500; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.05em;
+  }
+
+  .field input, .field select, .field textarea {
+    padding: 12px 15px;
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); }
+  .field input::placeholder, .field textarea::placeholder { color: var(--muted); }
+  .field select option { background: #1c1c1f; }
+  .field textarea { resize: vertical; min-height: 76px; }
+
+  .radio-group { display: flex; gap: 10px; }
+
+  .radio-option {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 15px;
+    background: var(--surface2); border: 1.5px solid var(--border);
+    border-radius: 8px; cursor: pointer;
+    transition: all 0.2s; font-size: 0.88rem;
+  }
+
+  .radio-option.selected { border-color: var(--accent); color: var(--accent); }
+  .radio-option input { accent-color: var(--accent); }
+
+  .section-divider { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+
+  .section-label {
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.82rem;
+    text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted);
+    margin-bottom: 18px; display: flex; align-items: center; gap: 10px;
+  }
+
+  .section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  .btn-submit {
+    padding: 14px 32px;
+    background: var(--accent); color: #000;
+    border: none; border-radius: 10px;
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.92rem;
+    cursor: pointer; transition: all 0.2s; margin-top: 6px;
+  }
+
+  .btn-submit:hover { background: #d4eb30; transform: translateY(-1px); }
+
+  /* DB */
+  .db-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; margin-bottom: 32px; }
+
+  .stat-card {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 18px 22px;
+  }
+
+  .stat-val {
+    font-family: 'Syne', sans-serif; font-weight: 800;
+    font-size: 2.1rem; color: var(--accent); line-height: 1; margin-bottom: 4px;
+  }
+
+  .stat-label { font-size: 0.8rem; color: var(--muted); }
+
+  .db-table-wrap {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 12px; overflow: hidden; margin-bottom: 22px;
+    overflow-x: auto;
+  }
+
+  .db-table-header {
+    padding: 14px 18px; border-bottom: 1px solid var(--border);
+    font-family: 'Syne', sans-serif; font-weight: 700;
+    font-size: 0.82rem; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.06em;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+
+  th {
+    padding: 11px 18px; text-align: left;
+    font-size: 0.76rem; font-weight: 500; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.05em;
+    background: var(--surface); border-bottom: 1px solid var(--border);
+  }
+
+  td {
+    padding: 11px 18px;
+    border-bottom: 1px solid rgba(42,42,46,0.6);
+    color: var(--text);
+  }
+
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(232,255,71,0.03); }
+
+  .td-swatch {
+    width: 18px; height: 18px; border-radius: 4px;
+    display: inline-block; border: 1px solid var(--border);
+    vertical-align: middle; margin-right: 7px;
+  }
+
+  .badge-bool {
+    font-size: 0.7rem; padding: 2px 7px;
+    border-radius: 4px; font-weight: 600;
+  }
+
+  .badge-yes { background: rgba(232,255,71,0.12); color: var(--accent); }
+  .badge-no  { background: rgba(107,107,114,0.2); color: var(--muted); }
+
+  .btn-del {
+    background: none; border: none; color: var(--muted);
+    cursor: pointer; font-size: 0.85rem; transition: color 0.2s;
+    padding: 3px 7px;
+  }
+
+  .btn-del:hover { color: var(--red); }
+
+  /* ─── IMPORT PAGE ─── */
+  .import-hero {
+    border: 2px dashed var(--border);
+    border-radius: 16px;
+    padding: 56px 32px;
+    text-align: center;
+    transition: all 0.2s;
+    cursor: pointer;
+    position: relative;
+    margin-bottom: 28px;
+  }
+
+  .import-hero:hover, .import-hero.dragover {
+    border-color: var(--accent);
+    background: rgba(232,255,71,0.04);
+  }
+
+  .import-hero input[type="file"] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+
+  .import-hero .drop-icon { font-size: 3rem; margin-bottom: 14px; }
+
+  .import-hero h3 {
+    font-family: 'Syne', sans-serif; font-weight: 700;
+    font-size: 1.2rem; margin-bottom: 6px;
+  }
+
+  .import-hero p { color: var(--muted); font-size: 0.88rem; }
+
+  .import-hero .browse-link { color: var(--accent); text-decoration: underline; cursor: pointer; }
+
+  .format-info {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 20px 24px; margin-bottom: 28px;
+  }
+
+  .format-info h4 {
+    font-family: 'Syne', sans-serif; font-weight: 700;
+    font-size: 0.9rem; margin-bottom: 12px; color: var(--text);
+  }
+
+  .format-cols {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px;
+  }
+
+  .format-col {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 12px;
+  }
+
+  .format-col .col-name {
+    font-family: monospace; font-size: 0.78rem;
+    color: var(--accent); margin-bottom: 3px;
+  }
+
+  .format-col .col-desc { font-size: 0.75rem; color: var(--muted); }
+
+  .col-required { color: var(--accent2) !important; }
+
+  .import-preview {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 12px; overflow: hidden; margin-bottom: 20px; display: none;
+  }
+
+  .preview-header {
+    padding: 14px 18px; border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 10px;
+  }
+
+  .preview-title {
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.88rem;
+  }
+
+  .preview-badges { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .badge-count {
+    font-size: 0.75rem; padding: 3px 10px; border-radius: 20px; font-weight: 600;
+  }
+
+  .badge-ok  { background: rgba(62,207,142,0.15); color: var(--green); }
+  .badge-err { background: rgba(255,77,77,0.15);  color: var(--red); }
+  .badge-dup { background: rgba(255,107,53,0.15); color: var(--accent2); }
+
+  .preview-table-wrap { overflow-x: auto; max-height: 340px; overflow-y: auto; }
+
+  .preview-row-ok   td:first-child { border-left: 3px solid var(--green); }
+  .preview-row-dup  td:first-child { border-left: 3px solid var(--accent2); }
+  .preview-row-err  td:first-child { border-left: 3px solid var(--red); }
+
+  .row-status {
+    font-size: 0.72rem; padding: 2px 7px; border-radius: 4px; font-weight: 600; white-space: nowrap;
+  }
+
+  .status-ok  { background: rgba(62,207,142,0.15); color: var(--green); }
+  .status-dup { background: rgba(255,107,53,0.15); color: var(--accent2); }
+  .status-err { background: rgba(255,77,77,0.15);  color: var(--red); }
+
+  .import-actions {
+    display: flex; gap: 12px; flex-wrap: wrap; align-items: center;
+  }
+
+  .btn-import {
+    padding: 13px 28px;
+    background: var(--green); color: #000;
+    border: none; border-radius: 10px;
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.9rem;
+    cursor: pointer; transition: all 0.2s;
+  }
+
+  .btn-import:hover { background: #2eb87b; transform: translateY(-1px); }
+  .btn-import:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  .btn-clear-import {
+    padding: 13px 22px;
+    background: transparent; color: var(--muted);
+    border: 1.5px solid var(--border); border-radius: 10px;
+    font-family: 'DM Sans', sans-serif; font-weight: 500; font-size: 0.88rem;
+    cursor: pointer; transition: all 0.2s;
+  }
+
+  .btn-clear-import:hover { color: var(--text); border-color: var(--text); }
+
+  .import-result {
+    padding: 16px 20px;
+    border-radius: 10px; font-size: 0.9rem; font-weight: 500;
+    display: none; margin-top: 16px;
+  }
+
+  .import-result.ok  { background: rgba(62,207,142,0.12); color: var(--green); border: 1px solid rgba(62,207,142,0.3); }
+  .import-result.err { background: rgba(255,77,77,0.12);  color: var(--red);   border: 1px solid rgba(255,77,77,0.3); }
+
+  .download-template {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 10px 18px;
+    background: transparent; color: var(--muted);
+    border: 1.5px solid var(--border); border-radius: 8px;
+    font-family: 'DM Sans', sans-serif; font-size: 0.84rem;
+    cursor: pointer; text-decoration: none; transition: all 0.2s;
+    margin-bottom: 28px;
+  }
+
+  .download-template:hover { color: var(--accent); border-color: var(--accent); }
+
+  /* TOAST */
+  .toast {
+    position: fixed; bottom: 28px; right: 28px;
+    background: var(--accent); color: #000;
+    padding: 13px 20px; border-radius: 10px;
+    font-weight: 600; font-size: 0.88rem;
+    transform: translateY(80px); opacity: 0;
+    transition: all 0.3s; z-index: 999; pointer-events: none;
+  }
+
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  @media (max-width: 700px) {
+    nav { padding: 14px 16px; }
+    .page { padding: 28px 16px; }
+    .form-grid { grid-template-columns: 1fr; }
+    .db-stats { grid-template-columns: 1fr 1fr; }
+    .page-header h1 { font-size: 2rem; }
+    .import-hero { padding: 36px 20px; }
+    .format-cols { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo"><span class="g">G</span>lobal<span class="dot">.</span>Cores</div>
+  <div class="nav-tabs">
+    <button class="tab-btn active" data-page="search">🔍 Busca</button>
+    <button class="tab-btn" data-page="cadastro">➕ Cadastro</button>
+    <button class="tab-btn" data-page="import">📥 Importar</button>
+    <button class="tab-btn" data-page="db">📊 Banco</button>
+  </div>
+</nav>
+
+<!-- ═══════════════════════════ SEARCH ═══════════════════════════ -->
+<div id="page-search" class="page active">
+  <div class="page-header">
+    <h1>Encontre a <em>cor certa</em><br>do seu veículo</h1>
+    <p>Pesquise por modelo, marca ou cor no catálogo</p>
+  </div>
+
+  <div class="search-bar">
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="searchInput" placeholder="Digite o modelo, ex: Gol, Civic, HB20...">
+    </div>
+    <button class="btn-primary" onclick="doSearch()">Buscar</button>
+  </div>
+
+  <div class="filters">
+    <span class="filter-label">Filtros:</span>
+    <select class="filter-select" id="filterMarca"><option value="">Todas as marcas</option></select>
+    <select class="filter-select" id="filterAno"><option value="">Todos os anos</option></select>
+    <select class="filter-select" id="filterCor"><option value="">Todas as cores</option></select>
+  </div>
+
+  <div id="resultsArea">
+    <div class="empty-state">
+      <div class="icon">🚗</div>
+      <h3>Digite para buscar</h3>
+      <p>Pesquise por modelo ou marca para ver as cores disponíveis</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════ CADASTRO ═══════════════════════════ -->
+<div id="page-cadastro" class="page">
+  <div class="page-header">
+    <h1>Cadastrar <em>veículo</em></h1>
+    <p>Adicione um novo modelo e suas cores ao catálogo</p>
+  </div>
+
+  <div class="section-label">Dados do Veículo</div>
+  <div class="form-grid" style="margin-bottom:18px">
+    <div class="field">
+      <label>Marca *</label>
+      <input type="text" id="fMarca" placeholder="ex: Volkswagen">
+    </div>
+    <div class="field">
+      <label>Modelo *</label>
+      <input type="text" id="fModelo" placeholder="ex: Gol">
+    </div>
+    <div class="field">
+      <label>Varia por ano?</label>
+      <div class="radio-group">
+        <label class="radio-option" id="roSim">
+          <input type="radio" name="variacao" value="sim"> Sim
+        </label>
+        <label class="radio-option selected" id="roNao">
+          <input type="radio" name="variacao" value="nao" checked> Não
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <hr class="section-divider">
+  <div class="section-label">Cor</div>
+  <div class="form-grid" style="margin-bottom:18px">
+    <div class="field">
+      <label>Nome da Cor *</label>
+      <input type="text" id="fCorNome" placeholder="ex: Branco Polar">
+    </div>
+    <div class="field" id="anoField" style="opacity:0.4">
+      <label>Ano</label>
+      <input type="number" id="fAno" placeholder="ex: 2023" min="1950" max="2035">
+    </div>
+    <div class="field">
+      <label>Código da Cor</label>
+      <input type="text" id="fCodigo" placeholder="ex: L041">
+    </div>
+    <div class="field">
+      <label>Cor (visual)</label>
+      <input type="color" id="fCorHex" value="#c0c0c0" style="height:44px;padding:4px 8px;cursor:pointer;">
+    </div>
+    <div class="field" style="grid-column:1/-1">
+      <label>Observações</label>
+      <textarea id="fObs" placeholder="Informações adicionais..."></textarea>
+    </div>
+  </div>
+
+  <button class="btn-submit" onclick="cadastrar()">✓ Salvar no Catálogo</button>
+</div>
+
+<!-- ═══════════════════════════ IMPORT ═══════════════════════════ -->
+<div id="page-import" class="page">
+  <div class="page-header">
+    <h1>Importar <em>planilha</em></h1>
+    <p>Carregue dados em massa via arquivo Excel (.xlsx) ou CSV (.csv)</p>
+  </div>
+
+  <a class="download-template" onclick="downloadTemplate()">
+    ⬇ Baixar modelo de planilha (.xlsx)
+  </a>
+
+  <div class="format-info">
+    <h4>📋 Colunas esperadas na planilha</h4>
+    <div class="format-cols">
+      <div class="format-col">
+        <div class="col-name col-required">marca *</div>
+        <div class="col-desc">Ex: Volkswagen</div>
+      </div>
+      <div class="format-col">
+        <div class="col-name col-required">modelo *</div>
+        <div class="col-desc">Ex: Gol</div>
+      </div>
+      <div class="format-col">
+        <div class="col-name col-required">cor *</div>
+        <div class="col-desc">Ex: Branco Polar</div>
+      </div>
+      <div class="format-col">
+        <div class="col-name">ano</div>
+        <div class="col-desc">Ex: 2023 (opcional)</div>
+      </div>
+      <div class="format-col">
+        <div class="col-name">codigo</div>
+        <div class="col-desc">Ex: LB9A (opcional)</div>
+      </div>
+      <div class="format-col">
+        <div class="col-name">hex</div>
+        <div class="col-desc">Ex: #ffffff (opcional)</div>
+      </div>
+      <div class="format-col">
+        <div class="col-name">observacao</div>
+        <div class="col-desc">Texto livre (opcional)</div>
+      </div>
+    </div>
+    <p style="margin-top:12px;font-size:0.78rem;color:var(--muted)">* Colunas obrigatórias. Os nomes das colunas não diferenciam maiúsculas/minúsculas.</p>
+  </div>
+
+  <div class="import-hero" id="dropZone">
+    <input type="file" id="importFile" accept=".xlsx,.xls,.csv" onchange="handleFile(this.files[0])">
+    <div class="drop-icon">📂</div>
+    <h3>Arraste o arquivo aqui</h3>
+    <p>ou <span class="browse-link">clique para selecionar</span></p>
+    <p style="margin-top:8px;font-size:0.78rem">.xlsx, .xls ou .csv</p>
+  </div>
+
+  <div class="import-preview" id="importPreview">
+    <div class="preview-header">
+      <span class="preview-title" id="previewTitle">Pré-visualização</span>
+      <div class="preview-badges">
+        <span class="badge-count badge-ok"  id="badgeOk">0 novos</span>
+        <span class="badge-count badge-dup" id="badgeDup">0 duplicados</span>
+        <span class="badge-count badge-err" id="badgeErr">0 erros</span>
+      </div>
+    </div>
+    <div class="preview-table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th><th>Marca</th><th>Modelo</th><th>Cor</th><th>Ano</th><th>Código</th><th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="previewBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="import-actions" id="importActions" style="display:none">
+    <button class="btn-import" id="btnImport" onclick="doImport()">⬆ Importar registros válidos</button>
+    <button class="btn-clear-import" onclick="clearImport()">Cancelar</button>
+  </div>
+
+  <div class="import-result" id="importResult"></div>
+</div>
+
+<!-- ═══════════════════════════ DB ═══════════════════════════ -->
+<div id="page-db" class="page">
+  <div class="page-header">
+    <h1>Banco de <em>dados</em></h1>
+    <p>Todos os registros cadastrados</p>
+  </div>
+
+  <div class="db-stats">
+    <div class="stat-card">
+      <div class="stat-val" id="statModelos">0</div>
+      <div class="stat-label">Modelos</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" id="statCores">0</div>
+      <div class="stat-label">Registros de cor</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" id="statMarcas">0</div>
+      <div class="stat-label">Marcas</div>
+    </div>
+  </div>
+
+  <div class="db-table-wrap">
+    <div class="db-table-header"><span>Tabela: carros</span></div>
+    <table>
+      <thead>
+        <tr><th>ID</th><th>Marca</th><th>Modelo</th><th>Varia por Ano</th><th></th></tr>
+      </thead>
+      <tbody id="tblCarros"></tbody>
+    </table>
+  </div>
+
+  <div class="db-table-wrap">
+    <div class="db-table-header"><span>Tabela: cores</span></div>
+    <table>
+      <thead>
+        <tr><th>ID</th><th>Carro</th><th>Ano</th><th>Nome da Cor</th><th>Código</th><th>Obs.</th><th></th></tr>
+      </thead>
+      <tbody id="tblCores"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ════════════════════════════════════════════════
+//  DATA STORE
+// ════════════════════════════════════════════════
+var carros = [], cores = [], nextCarId = 1, nextCorId = 1;
+
+try {
+  carros    = JSON.parse(localStorage.getItem('gc_carros') || '[]');
+  cores     = JSON.parse(localStorage.getItem('gc_cores')  || '[]');
+  nextCarId = parseInt(localStorage.getItem('gc_carId')    || '1');
+  nextCorId = parseInt(localStorage.getItem('gc_corId')    || '1');
+} catch(e) {}
+
+// Seed if empty
+if (carros.length === 0) {
+  var seed = [
+    {id:1,marca:'Volkswagen',modelo:'Gol',variacao:true},
+    {id:2,marca:'Volkswagen',modelo:'Polo',variacao:true},
+    {id:3,marca:'Fiat',modelo:'Uno',variacao:false},
+    {id:4,marca:'Chevrolet',modelo:'Onix',variacao:true},
+  ];
+  var seedC = [
+    {id:1,carroId:1,ano:2018,nome:'Branco Polar',codigo:'LB9A',hex:'#f5f5f0',obs:''},
+    {id:2,carroId:1,ano:2019,nome:'Prata Sargas',codigo:'LA7W',hex:'#b0b4b8',obs:''},
+    {id:3,carroId:1,ano:2020,nome:'Preto Ninja',codigo:'LC9Z',hex:'#1a1a1a',obs:'Exclusivo GTS'},
+    {id:4,carroId:1,ano:2021,nome:'Vermelho Flash',codigo:'LY3D',hex:'#cc1f1f',obs:''},
+    {id:5,carroId:2,ano:2022,nome:'Azul Biscay',codigo:'LW5X',hex:'#2a4a8a',obs:''},
+    {id:6,carroId:2,ano:2023,nome:'Cinza Platinum',codigo:'LS7U',hex:'#8a8a8a',obs:''},
+    {id:7,carroId:3,ano:null,nome:'Vermelho Competizione',codigo:'551',hex:'#c0392b',obs:''},
+    {id:8,carroId:3,ano:null,nome:'Branco Banchisa',codigo:'210',hex:'#f8f8f2',obs:''},
+    {id:9,carroId:4,ano:2021,nome:'Azul Topázio',codigo:'GXU',hex:'#1f5fa6',obs:''},
+    {id:10,carroId:4,ano:2022,nome:'Verde Sálvia',codigo:'GAJ',hex:'#5d8a5e',obs:''},
+    {id:11,carroId:4,ano:2023,nome:'Laranja Chili',codigo:'GX1',hex:'#e06020',obs:''},
+  ];
+  carros = seed; cores = seedC; nextCarId = 5; nextCorId = 12;
+  save();
+}
+
+function save() {
+  try {
+    localStorage.setItem('gc_carros', JSON.stringify(carros));
+    localStorage.setItem('gc_cores',  JSON.stringify(cores));
+    localStorage.setItem('gc_carId',  nextCarId);
+    localStorage.setItem('gc_corId',  nextCorId);
+  } catch(e) {}
+}
+
+// ════════════════════════════════════════════════
+//  NAV
+// ════════════════════════════════════════════════
+function showPage(p) {
+  document.querySelectorAll('.page').forEach(function(el){ el.classList.remove('active'); });
+  document.querySelectorAll('.tab-btn').forEach(function(el){ el.classList.remove('active'); });
+  var pg = document.getElementById('page-'+p);
+  if (pg) pg.classList.add('active');
+  var tb = document.querySelector('.tab-btn[data-page="'+p+'"]');
+  if (tb) tb.classList.add('active');
+  if (p === 'db') renderDB();
+  if (p === 'search') { populateFilters(); doSearch(); }
+}
+
+// ════════════════════════════════════════════════
+//  SEARCH
+// ════════════════════════════════════════════════
+function populateFilters() {
+  fillSelect('filterMarca', [...new Set(carros.map(function(c){return c.marca;}))].sort(), 'Todas as marcas');
+  fillSelect('filterAno',   [...new Set(cores.map(function(c){return c.ano;}).filter(Boolean))].sort(), 'Todos os anos');
+  fillSelect('filterCor',   [...new Set(cores.map(function(c){return c.nome;}))].sort(), 'Todas as cores');
+}
+
+function fillSelect(id, vals, ph) {
+  var sel = document.getElementById(id);
+  var cur = sel.value;
+  sel.innerHTML = '<option value="">'+ph+'</option>';
+  vals.forEach(function(v){ sel.innerHTML += '<option value="'+v+'"'+(cur==v?' selected':'')+'>'+v+'</option>'; });
+}
+
+function doSearch() {
+  var q      = document.getElementById('searchInput').value.trim().toLowerCase();
+  var fMarca = document.getElementById('filterMarca').value;
+  var fAno   = document.getElementById('filterAno').value;
+  var fCor   = document.getElementById('filterCor').value;
+
+  var filtCars = carros.filter(function(c){
+    return (!q || c.modelo.toLowerCase().includes(q) || c.marca.toLowerCase().includes(q))
+        && (!fMarca || c.marca === fMarca);
+  });
+
+  var filtCores = cores.filter(function(c){
+    return (!fAno || String(c.ano) === fAno)
+        && (!fCor  || c.nome === fCor);
+  });
+
+  var results = [];
+  filtCars.forEach(function(carro){
+    var cs = filtCores.filter(function(c){ return c.carroId === carro.id; });
+    if (cs.length > 0) results.push({carro:carro, cores:cs});
+  });
+
+  renderResults(results, q || fMarca || fAno || fCor);
+}
+
+var colorMap = {branco:'#f5f4ef',prata:'#bbbec2',preto:'#1a1a1a',vermelho:'#c0392b',
+  azul:'#2a4a8a',cinza:'#8a8a8a',laranja:'#e06020',verde:'#4a7c4e',amarelo:'#e8c820',
+  marrom:'#7a4a2a',bege:'#d8c8a0',roxo:'#5a2d82',rosa:'#d4699a',dourado:'#c8a830'};
+
+function name2hex(name) {
+  var l = name.toLowerCase();
+  for (var k in colorMap) if (l.includes(k)) return colorMap[k];
+  return '#888';
+}
+
+function renderResults(results, searched) {
+  var area = document.getElementById('resultsArea');
+  if (!searched) {
+    area.innerHTML = '<div class="empty-state"><div class="icon">🚗</div><h3>Digite para buscar</h3><p>Pesquise por modelo ou marca para ver as cores disponíveis</p></div>';
+    return;
+  }
+  if (results.length === 0) {
+    area.innerHTML = '<div class="empty-state"><div class="icon">🔍</div><h3>Nenhum resultado</h3><p>Tente um termo diferente ou cadastre um novo veículo</p></div>';
+    return;
+  }
+  var total = results.reduce(function(s,r){return s+r.cores.length;},0);
+  var html = '<div class="results-count">Encontrado(s): <strong>'+results.length+'</strong> modelo(s) · <strong>'+total+'</strong> cor(es)</div>';
+
+  results.forEach(function(r){
+    html += '<div class="car-group"><div class="car-group-header">'
+      +'<span class="car-group-title">'+r.carro.modelo+'</span>'
+      +'<span class="car-brand-badge">'+r.carro.marca+'</span>'
+      +(r.carro.variacao?'<span class="car-brand-badge">varia por ano</span>':'')
+      +'</div><div class="colors-grid">';
+
+    r.cores.forEach(function(cor){
+      var sw = cor.hex || name2hex(cor.nome);
+      html += '<div class="color-card">'
+        +'<div class="color-swatch" style="background:'+sw+'"></div>'
+        +'<div class="color-card-body">'
+        +'<div class="color-name">'+cor.nome+'</div>'
+        +'<div class="color-meta">'
+        +(cor.ano?'<span class="color-year">'+cor.ano+'</span>':'')
+        +(cor.codigo?'<span class="color-code">'+cor.codigo+'</span>':'')
+        +'</div>'
+        +(cor.obs?'<div class="color-obs">'+cor.obs+'</div>':'')
+        +'</div></div>';
+    });
+    html += '</div></div>';
+  });
+  area.innerHTML = html;
+}
+
+// ════════════════════════════════════════════════
+//  CADASTRO
+// ════════════════════════════════════════════════
+function updateRadioStyles() {
+  document.querySelectorAll('.radio-option').forEach(function(el){ el.classList.remove('selected'); });
+  var checked = document.querySelector('input[name="variacao"]:checked');
+  if (checked) {
+    checked.closest('.radio-option').classList.add('selected');
+    document.getElementById('anoField').style.opacity = checked.value === 'sim' ? '1' : '0.4';
+  }
+}
+
+function cadastrar() {
+  var marca   = document.getElementById('fMarca').value.trim();
+  var modelo  = document.getElementById('fModelo').value.trim();
+  var varChecked = document.querySelector('input[name="variacao"]:checked');
+  var variacao = varChecked ? varChecked.value === 'sim' : false;
+  var corNome = document.getElementById('fCorNome').value.trim();
+  var ano     = document.getElementById('fAno').value;
+  var codigo  = document.getElementById('fCodigo').value.trim();
+  var hex     = document.getElementById('fCorHex').value;
+  var obs     = document.getElementById('fObs').value.trim();
+
+  if (!marca || !modelo || !corNome) { showToast('⚠️ Preencha marca, modelo e cor!'); return; }
+
+  var carro = carros.find(function(c){ return c.marca.toLowerCase()===marca.toLowerCase() && c.modelo.toLowerCase()===modelo.toLowerCase(); });
+  if (!carro) { carro = {id:nextCarId++,marca:marca,modelo:modelo,variacao:variacao}; carros.push(carro); }
+
+  cores.push({id:nextCorId++,carroId:carro.id,ano:variacao&&ano?parseInt(ano):null,nome:corNome,codigo:codigo,hex:hex,obs:obs});
+  save();
+
+  ['fCorNome','fAno','fCodigo','fObs'].forEach(function(id){ document.getElementById(id).value=''; });
+  document.getElementById('fCorHex').value = '#c0c0c0';
+  showToast('✓ Cor cadastrada com sucesso!');
+  populateFilters();
+}
+
+// ════════════════════════════════════════════════
+//  IMPORT
+// ════════════════════════════════════════════════
+var importRows = [];
+
+// Drag & drop
+var dz = document.getElementById('dropZone');
+dz.addEventListener('dragover', function(e){ e.preventDefault(); dz.classList.add('dragover'); });
+dz.addEventListener('dragleave', function(){ dz.classList.remove('dragover'); });
+dz.addEventListener('drop', function(e){
+  e.preventDefault(); dz.classList.remove('dragover');
+  var f = e.dataTransfer.files[0];
+  if (f) handleFile(f);
+});
+
+function handleFile(file) {
+  if (!file) return;
+  var ext = file.name.split('.').pop().toLowerCase();
+  if (!['xlsx','xls','csv'].includes(ext)) { showToast('❌ Formato inválido. Use .xlsx ou .csv'); return; }
+
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      var data = new Uint8Array(e.target.result);
+      var wb = XLSX.read(data, {type:'array'});
+      var ws = wb.Sheets[wb.SheetNames[0]];
+      var json = XLSX.utils.sheet_to_json(ws, {defval:''});
+      processImportData(json, file.name);
+    } catch(err) {
+      showToast('❌ Erro ao ler arquivo: ' + err.message);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function normalizeKey(k) {
+  return k.toString().toLowerCase().trim()
+    .replace(/[áàã]/g,'a').replace(/[éê]/g,'e').replace(/[í]/g,'i')
+    .replace(/[óõô]/g,'o').replace(/[ú]/g,'u').replace(/[ç]/g,'c')
+    .replace(/\s+/g,'_');
+}
+
+function getField(row, keys) {
+  for (var i=0; i<keys.length; i++) {
+    for (var k in row) {
+      if (normalizeKey(k) === keys[i]) return String(row[k]).trim();
+    }
+  }
+  return '';
+}
+
+function processImportData(json, fname) {
+  importRows = [];
+  var okCount = 0, dupCount = 0, errCount = 0;
+
+  json.forEach(function(row, idx) {
+    var marca  = getField(row, ['marca','brand']);
+    var modelo = getField(row, ['modelo','model','carro','veiculo']);
+    var cor    = getField(row, ['cor','color','nome_cor','nome','color_name']);
+    var ano    = getField(row, ['ano','year']);
+    var codigo = getField(row, ['codigo','code','cod','color_code']);
+    var hex    = getField(row, ['hex','cor_hex','hexa','html_color']);
+    var obs    = getField(row, ['observacao','obs','observaciones','notes','note']);
+
+    var status = 'ok', msg = '';
+
+    if (!marca || !modelo || !cor) {
+      status = 'err'; msg = 'Campos obrigatórios faltando'; errCount++;
+    } else {
+      // check duplicate
+      var carroEx = carros.find(function(c){ return c.marca.toLowerCase()===marca.toLowerCase() && c.modelo.toLowerCase()===modelo.toLowerCase(); });
+      if (carroEx) {
+        var anoVal = ano ? parseInt(ano) : null;
+        var dup = cores.find(function(c){
+          return c.carroId===carroEx.id && c.nome.toLowerCase()===cor.toLowerCase() && c.ano==anoVal;
+        });
+        if (dup) { status = 'dup'; msg = 'Já existe'; dupCount++; }
+        else okCount++;
+      } else okCount++;
+    }
+
+    if (hex && !hex.startsWith('#')) hex = '#'+hex;
+
+    importRows.push({marca,modelo,cor,ano,codigo,hex,obs,status,msg,_idx:idx+1});
+  });
+
+  // Render preview
+  var tbody = document.getElementById('previewBody');
+  tbody.innerHTML = importRows.map(function(r){
+    var cls = r.status==='ok'?'preview-row-ok':r.status==='dup'?'preview-row-dup':'preview-row-err';
+    var badge = r.status==='ok'?'<span class="row-status status-ok">✓ Novo</span>':
+                r.status==='dup'?'<span class="row-status status-dup">⚡ Duplicado</span>':
+                '<span class="row-status status-err">✕ Erro</span>';
+    return '<tr class="'+cls+'">'
+      +'<td>'+r._idx+'</td>'
+      +'<td>'+r.marca+'</td>'
+      +'<td>'+r.modelo+'</td>'
+      +'<td>'+(r.hex?'<span class="td-swatch" style="background:'+r.hex+'"></span>':'')+r.cor+'</td>'
+      +'<td>'+(r.ano||'–')+'</td>'
+      +'<td>'+(r.codigo||'–')+'</td>'
+      +'<td>'+badge+(r.msg?' <small style="color:var(--muted)">'+r.msg+'</small>':'')+'</td>'
+      +'</tr>';
+  }).join('');
+
+  document.getElementById('previewTitle').textContent = 'Pré-visualização — '+fname+' ('+importRows.length+' linhas)';
+  document.getElementById('badgeOk').textContent  = okCount+' novos';
+  document.getElementById('badgeDup').textContent = dupCount+' duplicados';
+  document.getElementById('badgeErr').textContent = errCount+' erros';
+
+  document.getElementById('importPreview').style.display = 'block';
+  document.getElementById('importActions').style.display = 'flex';
+  document.getElementById('importResult').style.display  = 'none';
+  document.getElementById('btnImport').disabled = okCount === 0;
+}
+
+function doImport() {
+  var inserted = 0;
+  importRows.forEach(function(r){
+    if (r.status !== 'ok') return;
+    var carro = carros.find(function(c){ return c.marca.toLowerCase()===r.marca.toLowerCase() && c.modelo.toLowerCase()===r.modelo.toLowerCase(); });
+    if (!carro) {
+      carro = {id:nextCarId++, marca:r.marca, modelo:r.modelo, variacao: !!r.ano};
+      carros.push(carro);
+    }
+    var anoVal = r.ano ? parseInt(r.ano) : null;
+    var hex = r.hex || name2hex(r.cor);
+    cores.push({id:nextCorId++,carroId:carro.id,ano:anoVal,nome:r.cor,codigo:r.codigo,hex:hex,obs:r.obs});
+    inserted++;
+  });
+
+  save();
+  populateFilters();
+
+  var res = document.getElementById('importResult');
+  res.className = 'import-result ok';
+  res.textContent = '✓ '+inserted+' registro(s) importado(s) com sucesso!';
+  res.style.display = 'block';
+  document.getElementById('btnImport').disabled = true;
+  showToast('✓ '+inserted+' registros importados!');
+}
+
+function clearImport() {
+  importRows = [];
+  document.getElementById('importPreview').style.display  = 'none';
+  document.getElementById('importActions').style.display  = 'none';
+  document.getElementById('importResult').style.display   = 'none';
+  document.getElementById('importFile').value = '';
+}
+
+function downloadTemplate() {
+  // Build a sample workbook with headers + 2 example rows
+  var ws_data = [
+    ['marca','modelo','cor','ano','codigo','hex','observacao'],
+    ['Volkswagen','Gol','Branco Polar','2023','LB9A','#f5f5f0',''],
+    ['Fiat','Palio','Vermelho Toscana','','544','#c0392b','Cor especial'],
+  ];
+  var wb = XLSX.utils.book_new();
+  var ws = XLSX.utils.aoa_to_sheet(ws_data);
+  ws['!cols'] = [{wch:16},{wch:14},{wch:20},{wch:8},{wch:10},{wch:10},{wch:24}];
+  XLSX.utils.book_append_sheet(wb, ws, 'GlobalCores');
+  XLSX.writeFile(wb, 'modelo_global_cores.xlsx');
+}
+
+// ════════════════════════════════════════════════
+//  DB
+// ════════════════════════════════════════════════
+function renderDB() {
+  document.getElementById('statModelos').textContent = carros.length;
+  document.getElementById('statCores').textContent   = cores.length;
+  document.getElementById('statMarcas').textContent  = new Set(carros.map(function(c){return c.marca;})).size;
+
+  document.getElementById('tblCarros').innerHTML = carros.map(function(c){
+    return '<tr><td>'+c.id+'</td><td>'+c.marca+'</td><td>'+c.modelo+'</td>'
+      +'<td><span class="badge-bool '+(c.variacao?'badge-yes':'badge-no')+'">'+(c.variacao?'Sim':'Não')+'</span></td>'
+      +'<td><button class="btn-del" onclick="delCarro('+c.id+')">✕</button></td></tr>';
+  }).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:20px">Nenhum registro</td></tr>';
+
+  document.getElementById('tblCores').innerHTML = cores.map(function(cor){
+    var carro = carros.find(function(c){return c.id===cor.carroId;});
+    return '<tr>'
+      +'<td>'+cor.id+'</td>'
+      +'<td>'+(carro?carro.marca+' '+carro.modelo:'–')+'</td>'
+      +'<td>'+(cor.ano||'–')+'</td>'
+      +'<td><span class="td-swatch" style="background:'+(cor.hex||'#888')+'"></span>'+cor.nome+'</td>'
+      +'<td style="font-family:monospace;font-size:0.78rem;color:var(--accent2)">'+(cor.codigo||'–')+'</td>'
+      +'<td style="color:var(--muted);font-size:0.8rem">'+(cor.obs||'–')+'</td>'
+      +'<td><button class="btn-del" onclick="delCor('+cor.id+')">✕</button></td>'
+      +'</tr>';
+  }).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:20px">Nenhum registro</td></tr>';
+}
+
+function delCarro(id) {
+  if (!confirm('Remover este veículo e todas as suas cores?')) return;
+  carros = carros.filter(function(c){return c.id!==id;});
+  cores  = cores.filter(function(c){return c.carroId!==id;});
+  save(); renderDB();
+}
+
+function delCor(id) {
+  cores = cores.filter(function(c){return c.id!==id;});
+  save(); renderDB();
+}
+
+// ════════════════════════════════════════════════
+//  TOAST
+// ════════════════════════════════════════════════
+function showToast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(function(){ t.classList.remove('show'); }, 3000);
+}
+
+// ════════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', function(){
+  document.querySelectorAll('.tab-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){ showPage(btn.getAttribute('data-page')); });
+  });
+  document.getElementById('searchInput').addEventListener('input', doSearch);
+  document.getElementById('filterMarca').addEventListener('change', doSearch);
+  document.getElementById('filterAno').addEventListener('change', doSearch);
+  document.getElementById('filterCor').addEventListener('change', doSearch);
+  document.querySelectorAll('input[name="variacao"]').forEach(function(r){
+    r.addEventListener('change', updateRadioStyles);
+  });
+  updateRadioStyles();
+  populateFilters();
+});
+</script>
+</body>
+</html>
